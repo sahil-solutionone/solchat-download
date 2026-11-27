@@ -34,11 +34,19 @@
       ivory, which meant the page flashed one near-white and then repainted in
       a different one.
     */
+    /*
+      Two sets, picked by the script below before anything is painted. They
+      must match DeskUI's two palettes: the ground, the hairline and the
+      action colour of each.
+    */
+    :root { --ground: #FAFAFA; --track: #E4E4E7; --bar: #18181B; }
+    :root[data-theme="dark"] { --ground: #151517; --track: #2A2A2F; --bar: #E4E4E7; }
+
     html, body {
       margin: 0;
       padding: 0;
       height: 100%;
-      background: #FAFAFA;
+      background: var(--ground);
       overflow: hidden;
       /* Falls back to a system stack; the real Carlito ships with the app
          bundle and takes over once Flutter has painted. */
@@ -53,11 +61,13 @@
       align-items: center;
       justify-content: center;
       gap: 24px;
-      background: #FAFAFA;
+      background: var(--ground);
       transition: opacity .25s ease;
     }
 
-    #boot img { width: 72px; height: 72px; }
+    /* The mark is drawn on white, so on the dark ground it sits on a white
+       tile - an app icon, not a white square. */
+    #boot img { width: 72px; height: 72px; border-radius: 16px; }
 
     /*
       A real indeterminate bar, not a fake one. It is on screen only while the
@@ -68,7 +78,7 @@
       width: 132px;
       height: 2px;
       border-radius: 2px;
-      background: #E4E4E7;
+      background: var(--track);
       overflow: hidden;
     }
     #boot .track i {
@@ -76,7 +86,7 @@
       width: 40%;
       height: 100%;
       border-radius: 2px;
-      background: #18181B;
+      background: var(--bar);
       animation: slide 1.1s ease-in-out infinite;
     }
     @keyframes slide {
@@ -84,6 +94,32 @@
       100% { transform: translateX(330%); }
     }
   </style>
+
+  <script>
+    // Light or dark, decided here because the boot screen is on screen before
+    // Flutter exists to ask. The choice is the one Settings saved - the app
+    // keeps it under this key, as JSON - and "system" follows the device.
+    //
+    // Flutter calls the same function again whenever the choice changes, for
+    // the two things it cannot paint itself: the page behind its canvas and
+    // the colour a phone's browser draws its own bars in.
+    window.solchatTheme = function (dark) {
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = dark ? '#151517' : '#FAFAFA';
+    };
+
+    (function () {
+      var saved = null;
+      // A browser with storage switched off throws on the read itself; that
+      // is somebody who has never saved a choice, so they get the light one.
+      try { saved = JSON.parse(localStorage.getItem('flutter.appearance')); } catch (e) {}
+      window.solchatTheme(
+        saved === 'dark' ||
+        (saved === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+      );
+    })();
+  </script>
 </head>
 <body>
   <div id="boot">
